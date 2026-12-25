@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Purge Reposts for Instagram",
+  "version": "1.0.0",
+  "description": "Removes every repost from your own Instagram account. Not affiliated with Instagram or Meta.",
+  "action": { "default_title": "Open my Instagram reposts" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://www.instagram.com/*"], "js": ["content.js"] }
+  ]
+}

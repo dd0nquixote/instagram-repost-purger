@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<!-- Fake reposts page. Run `python -m http.server 8123` here, then open
+     /test.html (should empty all but the 5 stuck reposts) and /test.html?blocked (should give up).
+     The tab title turns to PASS or FAIL after about a minute. -->
+<title>running</title>
+<div id="app"></div>
+<script>
+  const blocked = location.search === '?blocked';
+  let items = Array.from({ length: 230 }, (_, i) => i);
+  let confirms = 0;
+  const app = document.getElementById('app');
+
+  function render(selecting) {
+    app.innerHTML = items.length
+      ? `<div id="select"><span>${selecting ? 'Cancel' : 'Select'}</span></div>` +
+        items.map((i) => `<div role="button" aria-label="Photo, ${i} of 23, shared May 1, 2026"><img alt="" src="/fake-${i}.jpg?${Math.random()}">` +
+          (selecting ? `<div role="button" aria-label="Toggle checkbox" data-i="${i}">o</div>` : '') + '</div>').join('') +
+        (selecting ? '<span id="count">0 selected</span><div role="button" aria-label="Delete"><div role="button" aria-label="Delete" id="delete"><span>Delete</span></div></div>' : '')
+      : 'No reposts';
+    if (!items.length) return;
+    document.getElementById('select').onclick = () => render(!selecting);
+    if (!selecting) return;
+    const picked = new Set();
+    app.querySelectorAll('[data-i]').forEach((box) => {
+      box.onclick = () => {
+        picked.delete(+box.dataset.i) || picked.add(+box.dataset.i);
+        document.getElementById('count').textContent = `${picked.size} selected`;
+      };
+    });
+    document.getElementById('delete').onclick = () => {
+      const dialog = document.createElement('div');
+      dialog.innerHTML = '<button>Delete</button><button>Cancel</button>';
+      dialog.firstChild.onclick = () => {
+        confirms++;
+        dialog.remove();
+        app.innerHTML = 'Loading';
+        setTimeout(() => {
+          if (!blocked) items = items.filter((i) => i < 5 || !picked.has(i)); // 0-4 are stuck
+          render(false);
+        }, 2500);
+      };
+      document.body.append(dialog);
+    };
+  }
+
+  render(false);
+  window.confirm = () => true;
+  const finish = () => {
+    const pass = blocked ? confirms === 2 && items.length === 230 : items.join() === '0,1,2,3,4';
+    document.title = pass ? 'PASS' : `FAIL confirms=${confirms} left=${items.length}`;
+  };
+  const { warn } = console;
+  console.warn = (m) => { warn(m); finish(); };
+  history.replaceState(null, '', '/your_activity/interactions/reposts');
+</script>
+<script src="/purge.js"></script>
